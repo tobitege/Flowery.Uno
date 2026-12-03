@@ -435,7 +435,7 @@ namespace Flowery.Uno.RuntimeTests.Controls
         {
             try
             {
-                return global::Uno.UI.Toolkit.UIElementExtensions.GetElevation(element);
+                return global::Uno.UI.Xaml.UIElementExtensions.GetElevation(element);
             }
             catch (InvalidCastException)
             {

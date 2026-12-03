@@ -21,7 +21,7 @@ namespace Flowery.Controls
 
             var baseElevation = GetDirectElevation(mode, intensity, elevation);
             double finalElevation = baseElevation * AndroidElevationScale;
-            global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(ownerElement, finalElevation);
+            global::Uno.UI.Xaml.UIElementExtensions.SetElevation(ownerElement, finalElevation);
             handled = true;
         }
 

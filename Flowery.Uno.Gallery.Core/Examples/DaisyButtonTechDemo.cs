@@ -148,7 +148,7 @@ namespace Flowery.Uno.Gallery.Examples
             switch (TechMode)
             {
                 case DaisyButtonTechMode.SetElevation:
-                    global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(_buttonBorder, 6);
+                    global::Uno.UI.Xaml.UIElementExtensions.SetElevation(_buttonBorder, 6);
                     break;
                 case DaisyButtonTechMode.DropShadow:
                     ApplyDropShadow();
@@ -161,7 +161,7 @@ namespace Flowery.Uno.Gallery.Examples
             }
 #else
             // WASM, Desktop (Skia, also on Windows) and Android: Direct SetElevation path remains the Golden Path
-            global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(_buttonBorder, 6);
+            global::Uno.UI.Xaml.UIElementExtensions.SetElevation(_buttonBorder, 6);
 #endif
         }
 
@@ -171,7 +171,7 @@ namespace Flowery.Uno.Gallery.Examples
             {
                 _buttonBorder.Shadow = null;
                 _buttonBorder.Translation = new Vector3(0, 0, 0);
-                global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(_buttonBorder, 0);
+                global::Uno.UI.Xaml.UIElementExtensions.SetElevation(_buttonBorder, 0);
 
                 // Only ApplyDropShadow attaches a child visual. Uno's Skia renderer throws a
                 // NullReferenceException when SetElementChildVisual gets null.

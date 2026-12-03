@@ -1,10 +1,10 @@
-<Project Sdk="Uno.Sdk/6.7.30">
+<Project Sdk="Uno.Sdk">
 
   <PropertyGroup>
     <!-- Skia: the only head for now (Windows, macOS and Linux). Browser, Android and iOS come later, so shared code
          must not depend on desktop-only APIs; see Services/Platform. -->
     <TargetFrameworks>net10.0-desktop</TargetFrameworks>
-    <UnoVersion>6.7.135</UnoVersion>
+    <UnoVersion>7.0.65</UnoVersion>
     <UnoSingleProject>true</UnoSingleProject>
 
     <OutputType>WinExe</OutputType>
@@ -25,6 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\Flowery.Uno\Flowery.Uno.csproj" />
     <PackageReference Include="SkiaSharp" />
+    <PackageReference Include="Uno.WinUI.Graphics2DSK" />
   </ItemGroup>
 
   <ItemGroup>

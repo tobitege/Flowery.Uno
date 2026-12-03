@@ -4,7 +4,6 @@ using Flowery.Theming;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
-using Uno.UI.Toolkit;
 using Uno.Toolkit.UI;
 using Windows.Foundation;
 using Windows.UI;
@@ -303,7 +302,7 @@ namespace Flowery.Controls
             // Clear any direct elevation on owner
             if (_owner is UIElement ownerElement)
             {
-                global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(ownerElement, 0);
+                global::Uno.UI.Xaml.UIElementExtensions.SetElevation(ownerElement, 0);
             }
 
             // Update corner radius
@@ -1022,7 +1021,7 @@ namespace Flowery.Controls
         internal static void ApplyDirectElevation(UIElement ownerElement, DaisyNeumorphicMode mode, double intensity, double elevation)
         {
             var finalElevation = GetDirectElevation(mode, intensity, elevation);
-            global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(ownerElement, finalElevation);
+            global::Uno.UI.Xaml.UIElementExtensions.SetElevation(ownerElement, finalElevation);
         }
 
         private Thickness GetShadowSurfaceMargin(double offset, double blur)
@@ -1063,7 +1062,7 @@ namespace Flowery.Controls
                 // Clear elevation from owner
                 if (_owner is UIElement ownerElement)
                 {
-                    global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(ownerElement, 0);
+                    global::Uno.UI.Xaml.UIElementExtensions.SetElevation(ownerElement, 0);
                 }
 
                 if (_containerGrid == null) return;

@@ -77,7 +77,7 @@
 
   <!-- Keep WebAssembly apps and their libraries on the same renderer. -->
   <PropertyGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-browserwasm'))">
-    <UnoFeatures>$(UnoFeatures);SkiaRenderer</UnoFeatures>
+    <UnoFeatures>$(UnoFeatures);Skia</UnoFeatures>
   </PropertyGroup>
 
   <!-- Ensure Desktop/Skia builds have the standard Uno define for Skia. -->

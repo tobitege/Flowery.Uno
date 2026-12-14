@@ -28,6 +28,7 @@
     <PackageReference Include="MSTest.TestFramework" />
     <PackageReference Include="MSTest.Analyzers" />
     <PackageReference Include="Combinatorial.MSTest" />
+    <PackageReference Include="SkiaSharp" VersionOverride="4.159.0" />
   </ItemGroup>
 
   <ItemGroup>

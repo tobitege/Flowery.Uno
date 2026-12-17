@@ -3,6 +3,7 @@ using System.Reflection;
 using Android.App;
 using Android.Runtime;
 using Android.Util;
+using Uno.UI.Hosting;
 
 namespace Flowery.Uno.Gallery.Droid;
 
@@ -14,12 +15,18 @@ namespace Flowery.Uno.Gallery.Droid;
     HardwareAccelerated = true,
     Theme = "@style/AppTheme"
 )]
-public class Application : Microsoft.UI.Xaml.NativeApplication
+public class Application : Uno.UI.Runtime.Android.NativeApplication
 {
     public Application(IntPtr javaReference, JniHandleOwnership transfer)
-        : base(() => CreateApp(), javaReference, transfer)
+        : base(javaReference, transfer)
     {
     }
+
+    protected override UnoPlatformHost CreateHost() =>
+        UnoPlatformHostBuilder.Create()
+            .App(() => CreateApp())
+            .UseAndroid()
+            .Build();
 
     private static Microsoft.UI.Xaml.Application CreateApp()
     {

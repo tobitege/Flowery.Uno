@@ -3,7 +3,6 @@ using Flowery.Uno.Photos.Services.Platform;
 using Flowery.Uno.Photos.Views;
 using Microsoft.UI.Windowing;
 using Windows.Graphics;
-using Windows.UI.Core;
 
 namespace Flowery.Uno.Photos
 {
@@ -44,7 +43,7 @@ namespace Flowery.Uno.Photos
             WindowsAccent.Initialize(DispatcherQueue);
             Activated += (_, args) =>
             {
-                if (args.WindowActivationState != CoreWindowActivationState.Deactivated)
+                if (args.WindowActivationState != Microsoft.UI.Xaml.WindowActivationState.Deactivated)
                     WindowsAccent.Refresh();
             };
         }

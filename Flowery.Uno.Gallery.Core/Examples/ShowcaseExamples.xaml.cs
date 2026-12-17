@@ -69,7 +69,7 @@ namespace Flowery.Uno.Gallery.Examples
         {
             if (FindName("RawElevationTarget") is UIElement element)
             {
-                global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(element, 16);
+                global::Uno.UI.Xaml.UIElementExtensions.SetElevation(element, 16);
             }
         }
 

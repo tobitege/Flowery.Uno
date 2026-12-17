@@ -271,15 +271,18 @@ namespace Flowery.Controls
         private double GetBottomForInputPane(Rect windowBounds)
         {
 #if __ANDROID__
-            _ = windowBounds;
-            // Uno measures the keyboard against the screen, so compare with the modal's place there, as its own scroll
-            // presenters do; the window starts below the screen's top in split-screen or a freeform window.
-            var location = new int[2];
-            GetLocationOnScreen(location);
-            return global::Uno.UI.ViewHelper.PhysicalToLogicalPixels(location[1]) + ActualHeight;
-#else
-            return windowBounds.Bottom;
+            // Uno 7 renders this control in Skia. The XAML bounds are relative to the root, while the
+            // keyboard is measured on screen. Get the native content origin just once for that translation.
+            if (global::Uno.UI.ContextHelper.Current is global::Android.App.Activity activity &&
+                activity.FindViewById(global::Android.Resource.Id.Content) is { } content &&
+                XamlRoot is { RasterizationScale: > 0 } root)
+            {
+                var location = new int[2];
+                content.GetLocationOnScreen(location);
+                return windowBounds.Bottom + location[1] / root.RasterizationScale;
+            }
 #endif
+            return windowBounds.Bottom;
         }
 
         /// <summary>

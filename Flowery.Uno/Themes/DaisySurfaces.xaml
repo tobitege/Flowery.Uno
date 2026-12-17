@@ -340,9 +340,17 @@
         </Setter>
     </Style>
 
-    <!-- ===================== DaisyGlass (code-driven visual tree) ===================== -->
+    <!-- DaisyGlass creates its padded visual tree in code. Uno 7 needs a presenter to host it. -->
     <Style TargetType="controls:DaisyGlass">
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyGlass">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 </ResourceDictionary>

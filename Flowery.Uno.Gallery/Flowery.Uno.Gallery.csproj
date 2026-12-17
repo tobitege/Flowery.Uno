@@ -1,0 +1,283 @@
+<Project Sdk="Uno.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-android36.0;net10.0-windows10.0.19041;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <!-- Rider reads this list before Uno.Sdk filters it: list Windows only when building on Windows -->
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0-android36.0;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="'$(FloweryExcludeAndroid)' == 'true'">net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <!-- iOS needs Xcode: only macOS hosts see the target -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <UnoVersion>7.0.65</UnoVersion>
+    <UnoSingleProject>true</UnoSingleProject>
+    <UnoFeatures>$(UnoFeatures);Skia</UnoFeatures>
+    <UnoEnableSkiaOnWinAppSdk>true</UnoEnableSkiaOnWinAppSdk>
+
+    <OutputType>Exe</OutputType>
+    <!-- Android derives Version from ApplicationDisplayVersion; keep a single PackageVersion across target
+         frameworks, otherwise Visual Studio's NuGet restore fails with NU1105 -->
+    <PackageVersion>$(Version)</PackageVersion>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+
+  <PropertyGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-browserwasm'))">
+    <BuildInParallel>false</BuildInParallel>
+
+    <!-- Enable globalization for multi-language support using browser's Intl APIs -->
+    <InvariantGlobalization>false</InvariantGlobalization>
+    <HybridGlobalization>true</HybridGlobalization>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <ApplicationTitle>Flowery.Uno Gallery</ApplicationTitle>
+    <ApplicationId>com.uno.flowery.gallery</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
+    <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+
+    <AndroidManifest>Platforms\Android\AndroidManifest.xml</AndroidManifest>
+
+    <!-- HotDesign pulls AI/XamlGeneration assets that reference Graphics2DSK; disable for Android -->
+    <UnoDisableHotDesign>true</UnoDisableHotDesign>
+    <!-- MCP client pulls SkiaSharp.Views.Windows; disable for Android -->
+    <UnoDisableMCPSupport>true</UnoDisableMCPSupport>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'ios'">
+    <ApplicationTitle>Flowery.Uno Gallery</ApplicationTitle>
+    <ApplicationId>com.uno.flowery.gallery</ApplicationId>
+    <ApplicationDisplayVersion>$(Version)</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <OutputType>WinExe</OutputType>
+    <ApplicationTitle>Flowery.Uno Gallery</ApplicationTitle>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+
+    <!-- Deploy Windows App SDK with the app (no separate runtime install needed) -->
+    <WindowsAppSDKSelfContained>true</WindowsAppSDKSelfContained>
+    <WindowsPackageType>None</WindowsPackageType>
+
+    <!-- Required for WindowsAppSDKSelfContained -->
+    <RuntimeIdentifier>$(FloweryWindowsRuntimeIdentifier)</RuntimeIdentifier>
+    <Platform>$(FloweryWindowsPlatform)</Platform>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+
+    <!-- Suppress PRI257: set default language to en-US so it doesn't complain about missing "en" -->
+    <DefaultLanguage>en-US</DefaultLanguage>
+
+    <!-- Suppress PRI263 from MSTest adapter resources (harmless, no neutral resource for test framework satellite DLLs) -->
+    <NoWarn>$(NoWarn);PRI263</NoWarn>
+  </PropertyGroup>
+
+  <!-- <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true' Or '$(BuildingInsideVisualStudio)' == 'true'">
+    <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
+    <TargetFrameworks>net10.0-windows10.0.19041</TargetFrameworks>
+  </PropertyGroup> -->
+
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'desktop'">
+    <OutputType>WinExe</OutputType>
+    <!-- Skia Desktop reads the window/taskbar icon from the generated Package.appxmanifest -->
+    <ApplicationTitle>Flowery.Uno Gallery</ApplicationTitle>
+    <ApplicationId>com.uno.flowery.gallery</ApplicationId>
+    <!-- Icon of the Windows .exe in Explorer. Resizetizer only generates an .ico when building on Windows,
+         and the release zips are cross-published from macOS. -->
+    <ApplicationIcon>Platforms\Desktop\Assets\app_icon.ico</ApplicationIcon>
+  </PropertyGroup>
+
+  <PropertyGroup Condition=" '$(Configuration)' == 'Debug' ">
+    <CodesignKey>iPhone Developer</CodesignKey>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Flowery.Uno.Gallery.Core\Flowery.Uno.Gallery.Core.csproj" />
+    <ProjectReference Include="..\Flowery.Uno\Flowery.Uno.csproj" />
+    <ProjectReference Include="..\Flowery.Uno.Kanban\Flowery.Uno.Kanban.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <PackageReference Include="Uno.WinUI.DevServer" Condition="'$(Configuration)'=='Debug'" />
+    <PackageReference Include="Uno.Toolkit.Skia.WinUI" />
+
+    <ProjectReference Include="..\Flowery.Uno.Win2D\Flowery.Uno.Win2D.csproj" />
+    <ProjectReference Include="..\Flowery.Uno.RuntimeTests\Flowery.Uno.RuntimeTests.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'desktop'">
+    <PackageReference Include="Uno.Toolkit.Skia.WinUI" />
+    <ProjectReference Include="..\Flowery.Uno.RuntimeTests\Flowery.Uno.RuntimeTests.csproj" />
+
+    <!-- Pre-composed icon (background + flower) referenced by Platforms\Desktop\Package.appxmanifest.
+         Resizetizer only emits the appiconset on macOS, so the window icon needs a PNG that exists on every OS. -->
+    <Content Include="Platforms\Desktop\Assets\app_icon_desktop.png" Link="Assets\app_icon_desktop.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <!-- <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <AndroidResource Include="Platforms\Android\Resources\**\*" />
+  </ItemGroup> -->
+
+  <ItemGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-browserwasm'))">
+    <PackageReference Include="System.Security.Cryptography.Xml" />
+    <Content Include="Platforms\WebAssembly\manifest.webmanifest" Link="manifest.webmanifest">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Platforms\WebAssembly\WasmScripts\AppManifest.js" Link="WasmScripts\AppManifest.js">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Include = background layer, ForegroundFile = flower mark (kept inside the Android adaptive-icon safe zone) -->
+    <UnoIcon Include="..\Flowery.Uno.Gallery.Core\Assets\app_icon.svg"
+             ForegroundFile="..\Flowery.Uno.Gallery.Core\Assets\app_icon_foreground.svg"
+             Color="#0A0F1F" />
+  </ItemGroup>
+
+  <ItemGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-browserwasm')) Or $([System.String]::Copy('$(TargetFramework)').Contains('-ios'))">
+    <UnoSplashScreen Include="..\Flowery.Uno.Gallery.Core\Assets\splash_screen.svg" Color="#0A0F1F" />
+  </ItemGroup>
+
+  <!-- Import shared Gallery assets for Skia heads (Browser, Desktop, Android) -->
+  <Import Project="..\Flowery.Uno.GalleryAssets.props" Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) != 'windows'" />
+
+  <!-- Windows (WinUI) needs Content items with different packaging behavior -->
+  <ItemGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'">
+    <Content Include="..\Flowery.Uno.Gallery.Core\Assets\**\*">
+      <Link>Assets\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <TargetPath>Assets\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <!-- Windows uses the variable fonts; the static Regular fonts are for the other heads (see GalleryResources.xaml). -->
+    <Content Remove="..\Flowery.Uno.Gallery.Core\Assets\Fonts\*-Regular.*" />
+    <Content Include="..\Flowery.Uno.Gallery.Core\GalleryResources.xaml">
+      <Link>Flowery.Uno.Gallery.Core\GalleryResources.xaml</Link>
+      <TargetPath>Flowery.Uno.Gallery.Core\GalleryResources.xaml</TargetPath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\Flowery.Uno\Themes\**\*.xaml">
+      <Link>Flowery.Uno\Themes\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <TargetPath>Flowery.Uno\Themes\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+    <Content Include="..\Flowery.Uno.Kanban\Themes\**\*.xaml">
+      <Link>Flowery.Uno.Kanban\Themes\%(RecursiveDir)%(Filename)%(Extension)</Link>
+      <TargetPath>Flowery.Uno.Kanban\Themes\%(RecursiveDir)%(Filename)%(Extension)</TargetPath>
+      <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
+    </Content>
+  </ItemGroup>
+
+  <Target Name="ForceCopyWindowsAssets"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+          AfterTargets="Build">
+    <ItemGroup>
+      <_ForcedWindowsAssets Include="..\Flowery.Uno.Gallery.Core\Assets\**\*" />
+    </ItemGroup>
+    <Message Importance="High" Text="Force copying assets to: $(TargetDir)Assets\" />
+    <Copy SourceFiles="@(_ForcedWindowsAssets)"
+          DestinationFiles="@(_ForcedWindowsAssets->'$(TargetDir)Assets\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!--
+    WinUI resolves ResourceDictionary.Source ms-appx URIs (e.g. ms-appx:///Flowery.Uno/Themes/Generic.xaml)
+    to compiled .xbf files. The WinAppSDK PRI merge skips multi-targeted library projects
+    (GetPriOutputs/GetMrtPackagingOutputs hit the TFM-less outer build and are silently skipped),
+    so the library XBFs never reach resources.pri and the app crashes at startup (0xC000027B).
+    WinUI's loose-file fallback works when the XBFs exist under the library layout paths, so copy
+    them there from each library's own output (the root Themes\ folder is a collision zone where
+    Flowery.Uno and Flowery.Uno.Kanban overwrite each other's Generic.xbf).
+  -->
+  <Target Name="ForceCopyWindowsLibraryXbf"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+          AfterTargets="Build">
+    <PropertyGroup>
+      <!--
+        The library XBFs are taken from each library's intermediate output, not from its bin folder:
+        - Flowery.Uno.Kanban's own Themes\Generic.xbf is overwritten in its bin folder by the
+          Flowery.Uno copy that arrives through the project reference (same relative path);
+        - with Visual Studio's AnyCPU solution platform the bin folders only have the XBFs under the
+          library layout subfolder (e.g. Flowery.Uno\Themes\), so the bin root paths do not exist.
+        All projects share the obj layout from Directory.Build.props, so the Gallery path maps 1:1.
+      -->
+      <_FloweryUnoIntermediateDir>$([System.String]::Copy('$(IntermediateOutputPath)').Replace('\Flowery.Uno.Gallery\', '\Flowery.Uno\'))</_FloweryUnoIntermediateDir>
+      <_FloweryKanbanIntermediateDir>$([System.String]::Copy('$(IntermediateOutputPath)').Replace('\Flowery.Uno.Gallery\', '\Flowery.Uno.Kanban\'))</_FloweryKanbanIntermediateDir>
+      <_FloweryGalleryCoreIntermediateDir>$([System.String]::Copy('$(IntermediateOutputPath)').Replace('\Flowery.Uno.Gallery\', '\Flowery.Uno.Gallery.Core\'))</_FloweryGalleryCoreIntermediateDir>
+    </PropertyGroup>
+    <ItemGroup>
+      <_FloweryUnoThemeXbf Include="$(_FloweryUnoIntermediateDir)Themes\*.xbf" />
+      <_FloweryKanbanThemeXbf Include="$(_FloweryKanbanIntermediateDir)Themes\DaisyKanban.xbf;$(_FloweryKanbanIntermediateDir)Themes\Generic.xbf" />
+      <_FloweryGalleryCoreXbf Include="$(_FloweryGalleryCoreIntermediateDir)GalleryResources.xbf" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_FloweryUnoThemeXbf)"
+          DestinationFiles="@(_FloweryUnoThemeXbf->'$(TargetDir)Flowery.Uno\Themes\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_FloweryKanbanThemeXbf)"
+          DestinationFiles="@(_FloweryKanbanThemeXbf->'$(TargetDir)Flowery.Uno.Kanban\Themes\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_FloweryGalleryCoreXbf)"
+          DestinationFiles="@(_FloweryGalleryCoreXbf->'$(TargetDir)Flowery.Uno.Gallery.Core\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <Target Name="ForceCopyWindowsXamlDictionaries"
+          Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows'"
+          AfterTargets="Publish">
+    <ItemGroup>
+      <_PublishGalleryResources Include="..\Flowery.Uno.Gallery.Core\GalleryResources.xaml" />
+      <_PublishFloweryThemes Include="..\Flowery.Uno\Themes\**\*.xaml" />
+      <_PublishKanbanThemes Include="..\Flowery.Uno.Kanban\Themes\**\*.xaml" />
+      <!-- Publish output is missing compiled XAML (.xbf) files; copy them from TargetDir -->
+      <_PublishXbf Include="$(TargetDir)**\*.xbf" />
+      <!-- The app expects theme XBFs under the library layout paths (ms-appx:///Flowery.Uno/... etc). -->
+      <_PublishFloweryThemeXbf Include="$(TargetDir)Themes\Daisy*.xbf"
+                               Exclude="$(TargetDir)Themes\DaisyKanban.xbf" />
+      <_PublishKanbanThemeXbf Include="$(TargetDir)Flowery.Uno.Kanban\Themes\DaisyKanban.xbf;$(TargetDir)Flowery.Uno.Kanban\Themes\Generic.xbf" />
+      <!-- Pattern PNGs are generated by Uno.Resizetizer into TargetDir\Assets\Patterns\... -->
+      <!-- The app loads them from ms-appx:///Flowery.Uno/Assets/Patterns/... -->
+      <_PublishFloweryPatternPng Include="$(TargetDir)Assets\Patterns\**\*.png" />
+    </ItemGroup>
+    <Copy SourceFiles="@(_PublishGalleryResources)"
+          DestinationFiles="@(_PublishGalleryResources->'$(PublishDir)Flowery.Uno.Gallery.Core\GalleryResources.xaml')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PublishFloweryThemes)"
+          DestinationFiles="@(_PublishFloweryThemes->'$(PublishDir)Flowery.Uno\Themes\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PublishKanbanThemes)"
+          DestinationFiles="@(_PublishKanbanThemes->'$(PublishDir)Flowery.Uno.Kanban\Themes\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PublishXbf)"
+          DestinationFiles="@(_PublishXbf->'$(PublishDir)%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <MakeDir Directories="$(PublishDir)Flowery.Uno\Themes;$(PublishDir)Flowery.Uno.Kanban\Themes" />
+    <Copy SourceFiles="@(_PublishFloweryThemeXbf)"
+          DestinationFiles="@(_PublishFloweryThemeXbf->'$(PublishDir)Flowery.Uno\Themes\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(_PublishKanbanThemeXbf)"
+          DestinationFiles="@(_PublishKanbanThemeXbf->'$(PublishDir)Flowery.Uno.Kanban\Themes\%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+    <MakeDir Directories="$(PublishDir)Flowery.Uno\Assets\Patterns" />
+    <Copy SourceFiles="@(_PublishFloweryPatternPng)"
+          DestinationFiles="@(_PublishFloweryPatternPng->'$(PublishDir)Flowery.Uno\Assets\Patterns\%(RecursiveDir)%(Filename)%(Extension)')"
+          SkipUnchangedFiles="true" />
+  </Target>
+
+  <!-- Import pattern assets for fast PNG-based pattern loading -->
+  <Import Project="..\Flowery.Uno.PatternAssets.props" />
+
+</Project>

@@ -1,0 +1,67 @@
+<Project Sdk="Uno.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>net10.0-windows10.0.19041;net10.0-android36.0;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <!-- Rider reads this list before Uno.Sdk filters it: list Windows only when building on Windows -->
+    <TargetFrameworks Condition="!$([MSBuild]::IsOSPlatform('Windows'))">net10.0-android36.0;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <TargetFrameworks Condition="'$(FloweryExcludeAndroid)' == 'true'">net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
+    <!-- iOS needs Xcode: only macOS hosts see the target -->
+    <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
+    <UnoVersion>7.0.65</UnoVersion>
+    <UnoSingleProject>true</UnoSingleProject>
+
+
+    <Nullable>enable</Nullable>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Required for WinRT ABI compatibility with generic collections (e.g., IReadOnlyList<string>) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+
+    <!-- Include assets when referenced as ProjectReference / PackageReference (Uno control libraries) -->
+    <GenerateLibraryLayout>true</GenerateLibraryLayout>
+
+    <!-- Library, not app -->
+    <OutputType>Library</OutputType>
+
+    <IsWindowsTarget>$([System.String]::Copy('$(TargetFramework)').Contains('-windows'))</IsWindowsTarget>
+    <IsDesktopTarget>$([System.String]::Copy('$(TargetFramework)').Contains('-desktop'))</IsDesktopTarget>
+  </PropertyGroup>
+
+  <!-- iOS uses the Skia renderer (UIKit host); other targets keep their current renderer -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-ios'))">
+    <UnoFeatures>$(UnoFeatures);Skia</UnoFeatures>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(IsWindowsTarget)' == 'True'">
+    <!-- Required for WinUI on Windows -->
+    <RuntimeIdentifier>$(FloweryWindowsRuntimeIdentifier)</RuntimeIdentifier>
+    <Platform>$(FloweryWindowsPlatform)</Platform>
+    <DefineConstants>$(DefineConstants);WINDOWS</DefineConstants>
+
+    <!-- Workaround for UNOB0008: allows building WinUI class library with dotnet build when XAML is present -->
+    <UnoDisableValidateWinAppSDK3548>true</UnoDisableValidateWinAppSDK3548>
+  </PropertyGroup>
+
+  <!-- <PropertyGroup Condition="'$(DesignTimeBuild)' == 'true' Or '$(BuildingInsideVisualStudio)' == 'true'">
+    <TargetFramework>net10.0-windows10.0.19041</TargetFramework>
+    <TargetFrameworks>net10.0-windows10.0.19041</TargetFrameworks>
+  </PropertyGroup> -->
+
+  <ItemGroup>
+    <ProjectReference Include="..\Flowery.Uno\Flowery.Uno.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Uno.Toolkit.WinUI" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Localization\*.json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Remove="$(MSBuildProjectDirectory)\..\GlobalUsings.cs" />
+  </ItemGroup>
+
+</Project>

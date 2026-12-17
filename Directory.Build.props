@@ -1,0 +1,95 @@
+<Project>
+  <PropertyGroup>
+    <!-- Default configuration if not specified -->
+    <Configuration Condition="'$(Configuration)' == ''">Debug</Configuration>
+    <Version Condition="'$(Version)' == ''">1.6.0</Version>
+    <AssemblyVersion Condition="'$(AssemblyVersion)' == ''">1.6.0.0</AssemblyVersion>
+    <FileVersion Condition="'$(FileVersion)' == ''">1.6.0.0</FileVersion>
+    <Authors Condition="'$(Authors)' == ''">tobitege</Authors>
+    <PackageProjectUrl Condition="'$(PackageProjectUrl)' == ''">https://github.com/tobitege/Flowery.Uno</PackageProjectUrl>
+    <RepositoryUrl Condition="'$(RepositoryUrl)' == ''">https://github.com/tobitege/Flowery.Uno</RepositoryUrl>
+  </PropertyGroup>
+
+  <!-- NuGet owns audit severity; only the dedicated audit job fails on these warnings. -->
+  <PropertyGroup Condition="'$(AuditPipeline)' == 'true'">
+    <NuGetAudit>true</NuGetAudit>
+    <NuGetAuditMode>all</NuGetAuditMode>
+    <NuGetAuditLevel>low</NuGetAuditLevel>
+    <WarningsAsErrors>$(WarningsAsErrors);NU1900;NU1901;NU1902;NU1903;NU1904;NU1905</WarningsAsErrors>
+  </PropertyGroup>
+
+  <!--
+    The same checkout is often built from macOS, a Windows VM and a Linux VM. Give macOS and Linux their own
+    bin/obj folders so restore output, generated XAML and absolute paths do not overwrite each other.
+    Windows keeps the original paths, which scripts/publish_windows.ps1 and the release workflow rely on.
+  -->
+  <PropertyGroup>
+    <FloweryHostOsFolder Condition="$([MSBuild]::IsOSPlatform('OSX'))">macos\</FloweryHostOsFolder>
+    <FloweryHostOsFolder Condition="$([MSBuild]::IsOSPlatform('Linux'))">linux\</FloweryHostOsFolder>
+    <BaseOutputPath>$(MSBuildThisFileDirectory)bin\$(FloweryHostOsFolder)$(Configuration)\</BaseOutputPath>
+    <BaseIntermediateOutputPath>$(MSBuildThisFileDirectory)obj\$(FloweryHostOsFolder)$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <OutputPath>$(BaseOutputPath)$(MSBuildProjectName)\</OutputPath>
+  </PropertyGroup>
+
+  <!--
+    Linux hosts often have the android workload but no Android SDK (XA5300). Skip the Android target there unless an
+    SDK location is configured; GitHub runners set ANDROID_HOME, so CI and release packing are unchanged.
+  -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Linux')) and '$(ANDROID_HOME)$(ANDROID_SDK_ROOT)$(AndroidSdkDirectory)' == ''">
+    <FloweryExcludeAndroid>true</FloweryExcludeAndroid>
+  </PropertyGroup>
+
+  <!--
+    Windows target: build for the host architecture (win-arm64 on Windows ARM64, win-x64 otherwise) so the Gallery
+    runs natively and Visual Studio's AnyCPU solution platform does not clash with a fixed win-x64 RID (NETSDK1032).
+    An explicit RuntimeIdentifier (e.g. -r win-x64 from CI, release.yml or publish_windows.ps1) still wins.
+  -->
+  <PropertyGroup>
+    <FloweryWindowsRuntimeIdentifier Condition="'$(FloweryWindowsRuntimeIdentifier)' == '' and $(RuntimeIdentifier.StartsWith('win-'))">$(RuntimeIdentifier)</FloweryWindowsRuntimeIdentifier>
+    <FloweryWindowsRuntimeIdentifier Condition="'$(FloweryWindowsRuntimeIdentifier)' == '' and '$([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture)' == 'Arm64'">win-arm64</FloweryWindowsRuntimeIdentifier>
+    <FloweryWindowsRuntimeIdentifier Condition="'$(FloweryWindowsRuntimeIdentifier)' == ''">win-x64</FloweryWindowsRuntimeIdentifier>
+    <FloweryWindowsPlatform Condition="'$(FloweryWindowsPlatform)' == '' and '$(FloweryWindowsRuntimeIdentifier)' == 'win-arm64'">ARM64</FloweryWindowsPlatform>
+    <FloweryWindowsPlatform Condition="'$(FloweryWindowsPlatform)' == ''">x64</FloweryWindowsPlatform>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(FloweryRuntimeIntermediateRoot)' != ''">
+    <BaseIntermediateOutputPath>$(FloweryRuntimeIntermediateRoot)$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(UnoSdkExtrasTasksAssembly)' == ''">
+    <_UnoSdkExtrasRoot Condition="'$(NUGET_PACKAGES)' != ''">$(NUGET_PACKAGES)</_UnoSdkExtrasRoot>
+    <_UnoSdkExtrasRoot Condition="'$(_UnoSdkExtrasRoot)' == '' and '$(UserProfile)' != ''">$(UserProfile)\.nuget\packages</_UnoSdkExtrasRoot>
+    <_UnoSdkExtrasRoot Condition="'$(_UnoSdkExtrasRoot)' == '' and '$(HOME)' != ''">$(HOME)/.nuget/packages</_UnoSdkExtrasRoot>
+    <UnoSdkExtrasTasksAssembly Condition="'$(_UnoSdkExtrasRoot)' != ''">$([System.IO.Path]::Combine('$(_UnoSdkExtrasRoot)','uno.sdk.extras','6.3.1','buildTransitive','netstandard2.0','Uno.Sdk.Extras_v9d177673b7.dll'))</UnoSdkExtrasTasksAssembly>
+  </PropertyGroup>
+
+  <!-- Android: Skip scale-125 which is not supported (only WinUI supports it) -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'android'">
+    <UnoResizetizerSkipScales>scale-125</UnoResizetizerSkipScales>
+    <!-- HotDesign/AI assets pull in Uno.WinUI.Graphics2DSK, which is not packaged on Android -->
+    <UnoDisableHotDesign>true</UnoDisableHotDesign>
+  </PropertyGroup>
+
+  <!-- Force CoreCLR on Windows targets to avoid deprecated Mono desktop runtime packs -->
+  <PropertyGroup Condition="$([MSBuild]::IsOSPlatform('Windows')) and ($([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' or $([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'desktop')">
+    <UseMonoRuntime>false</UseMonoRuntime>
+  </PropertyGroup>
+
+  <!-- Keep WebAssembly apps and their libraries on the same renderer. -->
+  <PropertyGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-browserwasm'))">
+    <UnoFeatures>$(UnoFeatures);Skia</UnoFeatures>
+  </PropertyGroup>
+
+  <!-- Ensure Desktop/Skia builds have the standard Uno define for Skia. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'desktop'">
+    <DefineConstants>$(DefineConstants);__SKIA__;HAS_UNO_SKIA</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="$(MSBuildThisFileDirectory)GlobalUsings.cs" Link="GlobalUsings.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <CompilerVisibleProperty Include="MSBuildProjectFullPath" />
+  </ItemGroup>
+</Project>

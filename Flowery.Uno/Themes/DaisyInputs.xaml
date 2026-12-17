@@ -334,6 +334,18 @@
         </Setter>
     </Style>
 
+    <!-- ===================== DaisyCalendarDatePicker (code-driven visual tree) ===================== -->
+    <Style TargetType="controls:DaisyCalendarDatePicker">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyCalendarDatePicker">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===================== DaisyTextArea (inherits from DaisyInput) ===================== -->
     <Style TargetType="controls:DaisyTextArea">
         <Setter Property="MinHeight" Value="80" />

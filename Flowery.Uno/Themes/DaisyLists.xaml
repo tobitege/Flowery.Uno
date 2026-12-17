@@ -109,12 +109,28 @@
         <Setter Property="Foreground" Value="{ThemeResource DaisyBaseContentBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
         <Setter Property="VerticalAlignment" Value="Top" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyTable">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ===================== DaisyTableRow (code-driven visual tree) ===================== -->
     <Style TargetType="controls:DaisyTableRow">
         <Setter Property="Foreground" Value="{ThemeResource DaisyBaseContentBrush}" />
         <Setter Property="HorizontalAlignment" Value="Stretch" />
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyTableRow">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
     </Style>
 
     <!-- ===================== DaisyTableCell (code-driven visual tree) ===================== -->

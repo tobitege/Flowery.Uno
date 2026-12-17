@@ -103,6 +103,18 @@
         <Setter Property="VerticalAlignment" Value="Center" />
     </Style>
 
+    <!-- ===================== DaisyTabs (code-driven visual tree) ===================== -->
+    <Style TargetType="controls:DaisyTabs">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyTabs">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===================== DaisyTable (code-driven visual tree) ===================== -->
     <Style TargetType="controls:DaisyTable">
         <Setter Property="Background" Value="{ThemeResource DaisyBase100Brush}" />

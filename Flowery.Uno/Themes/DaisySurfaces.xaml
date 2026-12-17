@@ -232,6 +232,18 @@
         <Setter Property="HorizontalAlignment" Value="Stretch" />
     </Style>
 
+    <!-- ===================== DaisyExpander (code-driven visual tree) ===================== -->
+    <Style TargetType="controls:DaisyExpander">
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="controls:DaisyExpander">
+                    <ContentPresenter x:Name="ContentPresenter"
+                                      Content="{TemplateBinding Content}" />
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <!-- ===================== DaisyHero (code-driven visual tree) ===================== -->
     <Style TargetType="controls:DaisyHero">
         <Setter Property="Background" Value="{ThemeResource DaisyBase200Brush}" />

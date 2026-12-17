@@ -9,7 +9,7 @@ using Microsoft.UI.Xaml.Media.Animation;
 namespace Flowery.Uno.Gallery;
 
 // Explicit opt-in browser regression probe. Neither this implementation nor its
-// exports are present in Release. Renaming the group preserves Uno's real states.
+// exports are present in Release. The missing-group case hides it only from the gallery lookup.
 public sealed partial class MainView
 {
     private static WeakReference<MainView>? _drawerProbe;
@@ -20,7 +20,7 @@ public sealed partial class MainView
     private double _probeCompletedAt = -1;
     private double _probeCloseStartedAt = -1;
 
-    partial void PreparePaneStateTest(FrameworkElement templateRoot)
+    partial void PreparePaneStateTest(FrameworkElement templateRoot, ref VisualStateGroup? ignoredGroup)
     {
         var query = DrawerProbeEval("globalThis.location.search");
         if (!query.Contains("drawer-test=", StringComparison.Ordinal))
@@ -31,7 +31,7 @@ public sealed partial class MainView
         _probeDisplayStates = group;
         _probeMissingGroup = query.Contains("drawer-test=missing", StringComparison.Ordinal);
         if (_probeMissingGroup)
-            group.Name = "DrawerProbeRenamedStates";
+            ignoredGroup = group;
 
         foreach (var transition in group.Transitions)
         {
@@ -63,8 +63,6 @@ public sealed partial class MainView
         foreach (var (animation, originalDuration) in _probeClosingDurations)
             animation.Duration = new Duration(originalDuration);
         _probeClosingDurations.Clear();
-        if (_probeDisplayStates != null)
-            _probeDisplayStates.Name = "DisplayModeStates";
         _probeDisplayStates = null;
         _drawerProbe = null;
     }

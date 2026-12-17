@@ -15,7 +15,7 @@ namespace Flowery.Uno.Gallery.Droid;
     HardwareAccelerated = true,
     Theme = "@style/AppTheme"
 )]
-public class Application : Uno.UI.Runtime.Android.NativeApplication
+public class Application : global::Uno.UI.Runtime.Android.NativeApplication
 {
     public Application(IntPtr javaReference, JniHandleOwnership transfer)
         : base(javaReference, transfer)

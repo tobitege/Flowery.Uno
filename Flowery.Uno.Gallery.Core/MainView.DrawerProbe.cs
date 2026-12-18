@@ -15,6 +15,7 @@ public sealed partial class MainView
     private static WeakReference<MainView>? _drawerProbe;
     private readonly List<Storyboard> _probeClosingStoryboards = new();
     private readonly Dictionary<DoubleAnimation, TimeSpan> _probeClosingDurations = new();
+    private readonly Dictionary<DoubleKeyFrame, KeyTime> _probeClosingKeyTimes = new();
     private VisualStateGroup? _probeDisplayStates;
     private bool _probeMissingGroup;
     private double _probeCompletedAt = -1;
@@ -43,15 +44,24 @@ public sealed partial class MainView
         }
         if (_probeClosingStoryboards.Count == 0)
             throw new InvalidOperationException("The probe requires real closing storyboards.");
-        foreach (var animation in _probeClosingStoryboards.SelectMany(storyboard => storyboard.Children)
-                     .OfType<DoubleAnimation>())
+        var timelines = _probeClosingStoryboards.SelectMany(storyboard => storyboard.Children).ToArray();
+        foreach (var animation in timelines.OfType<DoubleAnimation>())
         {
             if (!animation.Duration.HasTimeSpan || animation.Duration.TimeSpan <= TimeSpan.Zero)
                 throw new InvalidOperationException("The probe requires explicit positive closing durations.");
             _probeClosingDurations.TryAdd(animation, animation.Duration.TimeSpan);
         }
-        if (_probeClosingDurations.Count == 0)
-            throw new InvalidOperationException("The probe requires real closing DoubleAnimations.");
+        foreach (var animation in timelines.OfType<DoubleAnimationUsingKeyFrames>())
+        {
+            foreach (var frame in animation.KeyFrames)
+            {
+                if (frame.KeyTime.TimeSpan > TimeSpan.Zero)
+                    _probeClosingKeyTimes.TryAdd(frame, frame.KeyTime);
+            }
+        }
+        if (_probeClosingDurations.Count == 0 && _probeClosingKeyTimes.Count == 0)
+            throw new InvalidOperationException(
+                $"The probe requires real timed closing animations. Found: {string.Join(", ", timelines.Select(timeline => timeline.GetType().Name))}.");
         _drawerProbe = new WeakReference<MainView>(this);
     }
 
@@ -63,6 +73,9 @@ public sealed partial class MainView
         foreach (var (animation, originalDuration) in _probeClosingDurations)
             animation.Duration = new Duration(originalDuration);
         _probeClosingDurations.Clear();
+        foreach (var (frame, originalKeyTime) in _probeClosingKeyTimes)
+            frame.KeyTime = originalKeyTime;
+        _probeClosingKeyTimes.Clear();
         _probeDisplayStates = null;
         _drawerProbe = null;
     }
@@ -100,10 +113,13 @@ public sealed partial class MainView
     {
         if (speed <= 0 || speed > 1)
             throw new ArgumentOutOfRangeException(nameof(speed));
-        // Uno 6.7 does not implement Timeline.SpeedRatio on WASM/Skia.
-        // Scale the real closing animations, preserving their targets and easing.
-        foreach (var (animation, originalDuration) in ProbeView()._probeClosingDurations)
+        // Scale the real closing animations, including Uno 7's Fluent SplitView
+        // keyframes. Leave zero-time frames, easing and target bindings untouched.
+        var view = ProbeView();
+        foreach (var (animation, originalDuration) in view._probeClosingDurations)
             animation.Duration = new Duration(TimeSpan.FromTicks((long)(originalDuration.Ticks / speed)));
+        foreach (var (frame, originalKeyTime) in view._probeClosingKeyTimes)
+            frame.KeyTime = KeyTime.FromTimeSpan(TimeSpan.FromTicks((long)(originalKeyTime.TimeSpan.Ticks / speed)));
     }
 
     [JSExport]

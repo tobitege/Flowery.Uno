@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Flowery.Controls.Scheduler.Contracts;
 using Flowery.Controls.Scheduler.Models;
 using Flowery.Controls.Scheduler.Utilities;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Windows.ApplicationModel.DataTransfer;
@@ -188,9 +189,10 @@ public class Given_SchedulerGestures
             var requests = 0;
             scope.Scheduler.AppointmentMoveRequested += (_, _) => requests++;
             scope.Scheduler.AppointmentResizeRequested += (_, _) => requests++;
-            var frame = await BringIntoViewAsync(scope, scope.Frame(scope.Appointment));
+            var frame = scope.Frame(scope.Appointment);
             var lane = (Canvas)frame.Parent;
-            var origin = scope.Point(frame, resize ? frame.ActualWidth - 2 : frame.ActualWidth / 2, frame.ActualHeight / 2);
+            var origin = await ScrollHorizontalTargetAsync(scope, frame,
+                new Point(resize ? frame.ActualWidth - 2 : frame.ActualWidth / 2, frame.ActualHeight / 2));
             await scope.DragAsync(origin, new(origin.X + lane.Width / 1440 * (resize ? 60 : 90), origin.Y));
             Assert.AreEqual(0, requests, resize.ToString());
             Assert.AreEqual(date, scope.Appointment.Start);
@@ -245,7 +247,23 @@ public class Given_SchedulerGestures
         if (days == 7)
             origin = origin.AddDays(-((7 + (int)origin.DayOfWeek - (int)scope.Scheduler.FirstDayOfWeek) % 7));
         var x = ((time - origin).TotalMinutes + 1) * lane.Width / (days * 1440);
-        await scope.BringIntoViewAsync(lane, new Rect(x - 4, 0, 8, lane.Height));
-        return scope.Point(lane, x, lane.Height / 2);
+        return await ScrollHorizontalTargetAsync(scope, lane, new Point(x, lane.Height / 2));
+    }
+
+    private static async Task<Point> ScrollHorizontalTargetAsync(SchedulerScope scope, FrameworkElement element, Point target)
+    {
+        // The Timeline starts at 07:00. Explicitly scroll to the early-hour test target before injecting input.
+        await scope.SettleScrollAsync();
+        var scroll = Ancestors(element).OfType<ScrollViewer>().First(static candidate =>
+            candidate.HorizontalScrollBarVisibility == ScrollBarVisibility.Auto &&
+            candidate.VerticalScrollBarVisibility == ScrollBarVisibility.Auto);
+        Point InScroll() => element.TransformToVisual(scroll).TransformPoint(target);
+        var desired = Math.Clamp(scroll.HorizontalOffset + InScroll().X - scroll.ViewportWidth / 2, 0, scroll.ScrollableWidth);
+        scroll.ChangeView(desired, null, null, true);
+        await scope.SettleScrollAsync();
+        Assert.IsTrue(await WaitUntilAsync(() => InScroll() is var local
+                && local.X >= 0 && local.X < scroll.ViewportWidth && local.Y >= 0 && local.Y < scroll.ViewportHeight),
+            $"Scheduler target {target} never entered the viewport (point {InScroll()}, offset {scroll.HorizontalOffset}, requested {desired}).");
+        return scope.Point(element, target.X, target.Y);
     }
 }

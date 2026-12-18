@@ -39,6 +39,8 @@
     <ApplicationVersion>1</ApplicationVersion>
     <SupportedOSPlatformVersion>24</SupportedOSPlatformVersion>
     <RuntimeIdentifiers>android-arm64;android-x64</RuntimeIdentifiers>
+    <!-- Keep Mono AOT enabled; LLVM avoids the current non-LLVM compiler failure in the Gallery. -->
+    <EnableLLVM Condition="'$(Configuration)' == 'Release'">true</EnableLLVM>
 
     <AndroidManifest>Platforms\Android\AndroidManifest.xml</AndroidManifest>
 

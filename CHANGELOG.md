@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   libraries; binaries built against Uno 6 are not compatible. See the
   [Uno 7 migration guide](https://platform.uno/docs/articles/migrating-to-uno-7.html).
 - **Breaking (Gallery on Android):** The minimum supported Android version is now API 24 (Android 7.0).
+- Gallery Android Release builds use LLVM for Mono AOT on arm64 and x64 and require the Android NDK.
 - Added explicit content templates for affected Daisy controls so their content renders under Uno 7.
 
 ## [1.6.0] - 2026-11-05

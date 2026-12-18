@@ -707,11 +707,11 @@ namespace Flowery.Controls
 
             if (_buttonBorder is UIElement borderElement)
             {
-                global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(borderElement, 0);
+                global::Uno.UI.Xaml.UIElementExtensions.SetElevation(borderElement, 0);
             }
             if (_shadowContainer is UIElement shadowElement)
             {
-                global::Uno.UI.Toolkit.UIElementExtensions.SetElevation(shadowElement, 0);
+                global::Uno.UI.Xaml.UIElementExtensions.SetElevation(shadowElement, 0);
             }
 
             ClearThemeShadow();

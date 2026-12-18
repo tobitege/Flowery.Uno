@@ -463,8 +463,15 @@ jobs:
       - name: Build Gallery Android with the .NET 11 SDK
         if: ${{ !cancelled() && steps.workloads.outcome == 'success' }}
         run: |
+          test -f "$ANDROID_NDK_HOME/source.properties"
           dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
-            -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true
+            -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true \
+            -p:AndroidNdkDirectory="$ANDROID_NDK_HOME"
+          for rid in android-arm64 android-x64; do
+            native_output="$(find "obj/linux/Flowery.Uno.Gallery/Release/net10.0-android36.0/$rid" -type f -name 'Flowery.Uno.Gallery.dll.so' -size +0c -print -quit)"
+            test -n "$native_output"
+            printf 'Verified %s Gallery AOT output: %s\n' "$rid" "$native_output"
+          done
 
   build-gallery-macos:
     needs: changes
@@ -530,8 +537,15 @@ jobs:
       # Build both configured Android ABIs; emulator startup is not covered by this job.
       - name: Build Gallery Android with Skia 4
         run: |
+          test -f "$ANDROID_NDK_HOME/source.properties"
           dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
-            -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true
+            -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true \
+            -p:AndroidNdkDirectory="$ANDROID_NDK_HOME"
+          for rid in android-arm64 android-x64; do
+            native_output="$(find "obj/linux/Flowery.Uno.Gallery/Release/net10.0-android36.0/$rid" -type f -name 'Flowery.Uno.Gallery.dll.so' -size +0c -print -quit)"
+            test -n "$native_output"
+            printf 'Verified %s Gallery AOT output: %s\n' "$rid" "$native_output"
+          done
 
   nuget-audit:
     needs: changes

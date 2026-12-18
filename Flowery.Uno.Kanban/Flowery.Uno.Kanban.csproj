@@ -1,4 +1,4 @@
-<Project Sdk="Uno.Sdk/6.7.30">
+<Project Sdk="Uno.Sdk">
 
   <PropertyGroup>
     <TargetFrameworks>net10.0-windows10.0.19041;net10.0-android36.0;net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
@@ -7,7 +7,7 @@
     <TargetFrameworks Condition="'$(FloweryExcludeAndroid)' == 'true'">net10.0-browserwasm;net10.0-desktop</TargetFrameworks>
     <!-- iOS needs Xcode: only macOS hosts see the target -->
     <TargetFrameworks Condition="$([MSBuild]::IsOSPlatform('OSX'))">$(TargetFrameworks);net10.0-ios</TargetFrameworks>
-    <UnoVersion>6.7.135</UnoVersion>
+    <UnoVersion>7.0.65</UnoVersion>
     <UnoSingleProject>true</UnoSingleProject>
 
 
@@ -30,7 +30,7 @@
 
   <!-- iOS uses the Skia renderer (UIKit host); other targets keep their current renderer -->
   <PropertyGroup Condition="$([System.String]::Copy('$(TargetFramework)').Contains('-ios'))">
-    <UnoFeatures>$(UnoFeatures);SkiaRenderer</UnoFeatures>
+    <UnoFeatures>$(UnoFeatures);Skia</UnoFeatures>
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(IsWindowsTarget)' == 'True'">

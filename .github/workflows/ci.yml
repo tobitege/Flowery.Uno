@@ -534,7 +534,7 @@ jobs:
           dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
             -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true
 
-      - name: Diagnose Gallery ARM64 with Mono AOT and LLVM (Uno 7 draft)
+      - name: Diagnose Gallery Android ABIs with Mono AOT and LLVM (Uno 7 draft)
         if: ${{ !cancelled() && failure() && steps.default-android-build.outcome == 'failure' && github.event_name == 'pull_request' && github.head_ref == 'migration/uno-7-stack' }}
         run: |
           test -f "$ANDROID_NDK_HOME/source.properties"
@@ -542,11 +542,12 @@ jobs:
           cd "$RUNNER_TEMP/gallery-llvm"
           dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
             -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true \
-            -p:RuntimeIdentifiers=android-arm64 -p:RunAOTCompilation=true -p:EnableLLVM=true \
-            -p:AndroidNdkDirectory="$ANDROID_NDK_HOME"
-          native_output="$(find obj/linux/Flowery.Uno.Gallery/Release/net10.0-android36.0/android-arm64 -type f -name '*Flowery.Uno.Gallery*.so' -size +0c -print -quit)"
-          test -n "$native_output"
-          printf 'Verified ARM64 Gallery AOT output: %s\n' "$native_output"
+            -p:EnableLLVM=true -p:AndroidNdkDirectory="$ANDROID_NDK_HOME"
+          for rid in android-arm64 android-x64; do
+            native_output="$(find "obj/linux/Flowery.Uno.Gallery/Release/net10.0-android36.0/$rid" -type f -name '*Flowery.Uno.Gallery*.so' -size +0c -print -quit)"
+            test -n "$native_output"
+            printf 'Verified %s Gallery AOT output: %s\n' "$rid" "$native_output"
+          done
 
   nuget-audit:
     needs: changes

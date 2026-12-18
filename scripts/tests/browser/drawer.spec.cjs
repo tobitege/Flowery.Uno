@@ -13,26 +13,17 @@ for (const group of ["normal", "missing"]) {
         const errors = [];
         const consoleLog = [];
         const runtimeCacheMisses = new Map();
-        const runtimeFetches = new Map();
-        // Chromium can miss the first fetch of the fingerprinted .NET WASM runtime.
-        // Count it as recovered only if the matching local request actually retries successfully.
-        const isLocalRuntime = url => url.startsWith(`${new URL(baseURL).origin}/`) &&
+        const loadedRuntimes = new Set();
+        const origin = new URL(baseURL).origin;
+        // Chromium reports a cache miss on cold startup before the runtime is fetched.
+        // Match the exact console URL to a successful fetch in this page, regardless of event delivery order.
+        const isLocalRuntime = url => url.startsWith(`${origin}/`) &&
             /^\/_framework\/dotnet\.native\.[a-z0-9]+\.wasm$/.test(new URL(url).pathname);
-        page.on("requestfailed", request => {
-            const url = request.url();
-            if (request.resourceType() === "fetch" && isLocalRuntime(url) &&
-                request.failure()?.errorText === "net::ERR_CACHE_MISS") {
-                const state = runtimeFetches.get(url) ?? { misses: 0, recovered: false };
-                state.misses++;
-                state.recovered = false;
-                runtimeFetches.set(url, state);
-            }
-        });
         page.on("response", response => {
-            const state = runtimeFetches.get(response.url());
-            if (state && response.status() === 200 && response.request().resourceType() === "fetch" &&
+            const url = response.url();
+            if (isLocalRuntime(url) && response.status() === 200 && response.request().resourceType() === "fetch" &&
                 response.headers()["content-type"] === "application/wasm")
-                state.recovered = true;
+                loadedRuntimes.add(url);
         });
         page.on("pageerror", error => errors.push(error.message));
         page.on("console", message => {
@@ -70,8 +61,7 @@ for (const group of ["normal", "missing"]) {
             expect(report.missingGroup).toBe(group === "missing");
             expect(report.results).toHaveLength(4);
             for (const [url, count] of runtimeCacheMisses) {
-                const state = runtimeFetches.get(url);
-                if (count !== 1 || state?.misses !== 1 || !state.recovered)
+                if (count !== 1 || !loadedRuntimes.has(url))
                     errors.push(`Unrecovered WASM runtime cache miss: ${url}`);
             }
             expect(errors).toEqual([]);

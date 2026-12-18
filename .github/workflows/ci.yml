@@ -529,9 +529,24 @@ jobs:
 
       # Build both configured Android ABIs; emulator startup is not covered by this job.
       - name: Build Gallery Android with Skia 4
+        id: default-android-build
         run: |
           dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
             -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true
+
+      - name: Diagnose Gallery ARM64 with Mono AOT and LLVM (Uno 7 draft)
+        if: ${{ !cancelled() && failure() && steps.default-android-build.outcome == 'failure' && github.event_name == 'pull_request' && github.head_ref == 'migration/uno-7-stack' }}
+        run: |
+          test -f "$ANDROID_NDK_HOME/source.properties"
+          git worktree add --detach "$RUNNER_TEMP/gallery-llvm" HEAD
+          cd "$RUNNER_TEMP/gallery-llvm"
+          dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-android36.0 \
+            -p:InstallAndroidDependencies=true -p:AcceptAndroidSDKLicenses=true \
+            -p:RuntimeIdentifiers=android-arm64 -p:RunAOTCompilation=true -p:EnableLLVM=true \
+            -p:AndroidNdkDirectory="$ANDROID_NDK_HOME"
+          native_output="$(find obj/linux/Flowery.Uno.Gallery/Release/net10.0-android36.0/android-arm64 -type f -name '*Flowery.Uno.Gallery*.so' -size +0c -print -quit)"
+          test -n "$native_output"
+          printf 'Verified ARM64 Gallery AOT output: %s\n' "$native_output"
 
   nuget-audit:
     needs: changes

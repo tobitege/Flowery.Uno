@@ -11,7 +11,7 @@
 [![NuGet](https://img.shields.io/nuget/v/Flowery.Uno?style=flat-square)](https://www.nuget.org/packages/Flowery.Uno)
 [![Downloads](https://img.shields.io/nuget/dt/Flowery.Uno?style=flat-square)](https://www.nuget.org/packages/Flowery.Uno)
 [![License](https://img.shields.io/github/license/tobitege/Flowery.Uno?style=flat-square)](LICENSE)
-[![Uno Platform](https://img.shields.io/badge/Uno%20Platform-6.x-blue?style=flat-square)](https://platform.uno/)
+[![Uno Platform](https://img.shields.io/badge/Uno%20Platform-7.x-blue?style=flat-square)](https://platform.uno/)
 [![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-blue?style=flat-square)](https://tobitege.github.io/Flowery.Uno/)
 [![X](https://img.shields.io/badge/X-@tobitege-000000?style=flat-square&logo=x)](https://x.com/tobitege)
 
@@ -88,7 +88,7 @@ xmlns:kanban="using:Flowery.Uno.Kanban.Controls"
 
 ## Quick Start
 
-1. Reference the `Flowery.Uno` project (or later: a NuGet package).
+1. Reference the `Flowery.Uno` project or install the [NuGet package](https://www.nuget.org/packages/Flowery.Uno) version that matches your Uno Platform version.
 
 2. Ensure `Themes/Generic.xaml` is loaded in your app. The library uses `GenerateLibraryLayout=true`.
 
@@ -284,10 +284,12 @@ pwsh ./scripts/build_browser.ps1 -Configuration Release
 
 ## Technical Requirements
 
-**To use the library:**
+**To use Flowery.Uno 2.x:**
 
-- .NET 8.0+
-- Uno Platform 6.x
+- .NET 10
+- Uno Platform 7.x
+
+When upgrading from Uno 6, rebuild your app and any Uno class libraries it references against Uno 7.
 
 **To build from source:**
 

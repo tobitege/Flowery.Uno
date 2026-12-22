@@ -6,6 +6,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.0.0] - Unreleased
+
+- **Breaking:** Migrated to Uno Platform 7. Applications using Flowery.Uno must upgrade to Uno 7 and rebuild their Uno
+  libraries; binaries built against Uno 6 are not compatible. See the
+  [Uno 7 migration guide](https://platform.uno/docs/articles/migrating-to-uno-7.html).
+- **Breaking (Gallery on Android):** The minimum supported Android version is now API 24 (Android 7.0).
+- Gallery Android Release builds use LLVM for Mono AOT on arm64 and x64 and require the Android NDK.
+- Added explicit content templates for affected Daisy controls so their content renders under Uno 7.
+
 ## [1.6.0] - 2026-11-05
 
 - **Breaking:** Kanban: removed the user-provider API that the board no longer used since 1.5.0, as Flowery.NET did: the

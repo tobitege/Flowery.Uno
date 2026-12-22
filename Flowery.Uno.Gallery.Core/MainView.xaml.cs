@@ -189,9 +189,10 @@ namespace Flowery.Uno.Gallery
             if (VisualTreeHelper.GetChildrenCount(MainSplitView) > 0 &&
                 VisualTreeHelper.GetChild(MainSplitView, 0) is FrameworkElement templateRoot)
             {
-                PreparePaneStateTest(templateRoot);
+                VisualStateGroup? ignoredGroup = null;
+                PreparePaneStateTest(templateRoot, ref ignoredGroup);
                 _paneDisplayStates = VisualStateManager.GetVisualStateGroups(templateRoot)
-                    .FirstOrDefault(group => group.Name == "DisplayModeStates" &&
+                    .FirstOrDefault(group => !ReferenceEquals(group, ignoredGroup) && group.Name == "DisplayModeStates" &&
                         group.States.Any(state => state.Name == "Closed"));
             }
             if (_paneDisplayStates != null)
@@ -252,7 +253,7 @@ namespace Flowery.Uno.Gallery
         private void OnThemeChanged(object? sender, string themeName) => ApplyTheme();
 
 #if __WASM__
-        partial void PreparePaneStateTest(FrameworkElement templateRoot);
+        partial void PreparePaneStateTest(FrameworkElement templateRoot, ref VisualStateGroup? ignoredGroup);
         partial void ReleasePaneStateTest();
 
         private void OnPaneStateChanged(DependencyObject sender, DependencyProperty property)

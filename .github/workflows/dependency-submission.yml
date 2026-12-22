@@ -1,0 +1,64 @@
+name: NuGet dependency submission
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-submission:
+    # GitHub only updates the repository graph from its default branch.
+    # No PR checkout or PR-controlled artifact enters this write-enabled job.
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ${{ inputs.os }}
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        configuration: [Debug, Release]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install required workloads
+        shell: pwsh
+        run: |
+          $workloads = @('workload', 'install', 'android', 'wasm-tools')
+          if ($IsMacOS) { $workloads += 'ios' }
+          dotnet @workloads
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Restore every tracked project
+        shell: pwsh
+        env:
+          CONFIGURATION: ${{ matrix.configuration }}
+        run: |
+          $projects = @(git ls-files -- '*.csproj')
+          if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) { throw 'No tracked C# projects found.' }
+          foreach ($project in $projects) {
+            $restoreArgs = @('restore', $project, "-p:Configuration=$env:CONFIGURATION", '-p:CheckEolWorkloads=false')
+            dotnet @restoreArgs
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+      - name: Submit resolved NuGet dependencies
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SNAPSHOT_REF: ${{ github.ref }}
+          CORRELATOR: nuget-${{ inputs.os }}-${{ matrix.configuration }}
+        run: |
+          ./scripts/submit-dependencies.ps1 `
+            -RepositoryRoot . `
+            -Configuration ${{ matrix.configuration }} `
+            -OutputPath "$env:RUNNER_TEMP/nuget-snapshot.json" `
+            -Correlator $env:CORRELATOR `
+            -Ref $env:SNAPSHOT_REF `
+            -Submit

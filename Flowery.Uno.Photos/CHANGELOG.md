@@ -6,6 +6,11 @@ library changes are in the [main changelog](../CHANGELOG.md).
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [2.1.0] - 2026-12-22
+
+- Migrated the desktop app to Uno Platform 7 and SkiaSharp 4.159.0 on Windows, macOS and Linux.
+  Photos now uses Uno 7's window activation API to refresh the Windows accent color (#155).
+
 ## [1.6.0] - 2026-11-05
 
 First version of the app, ported from Flowery.WinUI Photos to the Uno Platform Skia Desktop head (Windows, macOS,

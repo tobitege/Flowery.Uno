@@ -6,14 +6,39 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [2.0.0] - Unreleased
+## [2.1.0] - 2026-12-22
 
-- **Breaking:** Migrated to Uno Platform 7. Applications using Flowery.Uno must upgrade to Uno 7 and rebuild their Uno
-  libraries; binaries built against Uno 6 are not compatible. See the
-  [Uno 7 migration guide](https://platform.uno/docs/articles/migrating-to-uno-7.html).
-- **Breaking (Gallery on Android):** The minimum supported Android version is now API 24 (Android 7.0).
-- Gallery Android Release builds use LLVM for Mono AOT on arm64 and x64 and require the Android NDK.
-- Added explicit content templates for affected Daisy controls so their content renders under Uno 7.
+### Breaking changes
+
+- Flowery.Uno 2.x requires Uno Platform 7 and .NET 10. Rebuild your app and its Uno libraries against Uno 7.
+  Binaries built against Uno 6 are incompatible. See the
+  [Uno 7 migration guide](https://platform.uno/docs/articles/migrating-to-uno-7.html) (#155).
+- The Android Gallery now requires Android 7.0 (API 24) or later. Release builds for arm64 and x64 use LLVM
+  for Mono AOT and require the Android NDK (#155).
+
+### Changed
+
+- Updated to Uno SDK 7.0.22, Uno runtime 7.0.65, Uno Toolkit 11.0.1 and SkiaSharp 4.159.0.
+  All Uno SDK projects now use the SDK version in `global.json` (#138, #155).
+- Updated `System.Security.Cryptography.Xml` to 11.0.1 for the WebAssembly Gallery and Kiosk (#142, #154).
+- Kanban now uses Uno 7's `CoreApplication` events to save pending changes when the app enters the background (#155).
+- Migrated [Flowery Photos](https://github.com/tobitege/Flowery.Uno/blob/main/Flowery.Uno.Photos/CHANGELOG.md)
+  to Uno 7 on Windows, macOS and Linux (#155).
+
+### Fixed
+
+- Restored content rendering under Uno 7 for Daisy controls such as `DaisyTabs`, `DaisyTable`, `DaisyExpander`
+  and `DaisyCalendarDatePicker` with explicit control templates (#155).
+- `DaisyModal` now accounts for the Android window's position when measuring keyboard overlap under Skia (#155).
+
+### Build and tests
+
+- Updated MSTest to 4.5.3 and the HangDump and TRX report extensions to 2.5.3 (#140).
+- Updated the browser drawer tests to check that the WebAssembly runtime loads after a cache miss.
+  Scheduler gesture tests now scroll the drag target into view before interacting with it (#155).
+- Moved macOS builds, tests, NuGet audits and dependency submissions to a separate optional workflow.
+  An unavailable macOS runner no longer blocks the main CI workflow (#156).
+- Aligned the versions of the test runners, unit tests and generator tools with the repository version.
 
 ## [1.6.0] - 2026-11-05
 

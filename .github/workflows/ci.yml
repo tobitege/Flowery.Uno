@@ -1,6 +1,6 @@
 name: CI Build
 
-# Builds on every commit to verify everything compiles
+# macOS runs independently in ci-macos.yml so unavailable runners cannot block this workflow.
 # Does NOT publish anything - just verification
 
 on:
@@ -85,8 +85,8 @@ jobs:
         name: Restore the NuGet package cache
         uses: actions/cache/restore@v6
         with:
-          path: &nuget-path ~/.nuget/packages
-          key: &nuget-key nuget-${{ runner.os }}-${{ hashFiles('global.json', 'NuGet.Config', '**/Directory.Packages.props', '**/Directory.Build.props', '**/Directory.Build.targets', '**/*.csproj') }}
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'NuGet.Config', '**/Directory.Packages.props', '**/Directory.Build.props', '**/Directory.Build.targets', '**/*.csproj') }}
           restore-keys: nuget-${{ runner.os }}-
 
       - name: Test Carousel GL resources and lifecycle
@@ -111,7 +111,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, macos-15, windows-2025-vs2026]
+        os: [ubuntu-24.04, windows-2025-vs2026]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
@@ -121,9 +121,9 @@ jobs:
         with:
           global-json-file: global.json
 
-      # Restore evaluates the library's Android and WASM targets (and iOS on macOS).
+      # Restore evaluates the library's Android and WASM targets.
       - name: Install required workloads
-        run: dotnet workload install android wasm-tools ${{ runner.os == 'macOS' && 'ios' || '' }}
+        run: dotnet workload install android wasm-tools
 
       - name: Install Linux runtime dependencies
         if: runner.os == 'Linux'
@@ -473,45 +473,6 @@ jobs:
             printf 'Verified %s Gallery AOT output: %s\n' "$rid" "$native_output"
           done
 
-  build-gallery-macos:
-    needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: macos-15
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-
-      - *nuget-cache-restore
-
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-
-      # Restore evaluates the Gallery's Android, WASM and macOS-only iOS targets.
-      - name: Install required workloads
-        run: dotnet workload install android wasm-tools ios
-
-      - name: Build Gallery macOS Desktop with Skia 4
-        run: dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-desktop
-
-      - name: Test Gallery rendering and automatic carousel cycles on macOS
-        timeout-minutes: 10
-        shell: pwsh
-        run: |
-          $result = Join-Path $env:RUNNER_TEMP 'flowery-runtime-macos.xml'
-          $runArgs = @('run', '--project', 'Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj',
-            '-c', 'Release', '-f', 'net10.0-desktop', '--no-build', '--', '--runtime-tests', $result)
-          dotnet @runArgs
-          ./scripts/ci/Assert-GalleryRuntimeTests.ps1 -Result $result -Label 'macOS Desktop' -ExitCode $LASTEXITCODE
-
-      - name: Upload macOS runtime test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: gallery-runtime-macos
-          path: ${{ runner.temp }}/flowery-runtime-macos.xml
-          if-no-files-found: warn
-
   build-gallery-android:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
@@ -550,105 +511,19 @@ jobs:
   nuget-audit:
     needs: changes
     if: ${{ !cancelled() && needs.changes.outputs.code != 'false' }}
-    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2025-vs2026, macos-15]
-    steps:
-      - uses: actions/checkout@v7
-      # This job restores every project for Debug and Release, so it alone saves the cache of its OS, on main only.
-      # It restores only the exact key, so a saved cache holds no packages that the projects no longer use.
-      - name: Restore the NuGet package cache
-        id: nuget-cache
-        uses: actions/cache/restore@v6
-        with:
-          path: *nuget-path
-          key: *nuget-key
-      - name: Test audit output confidentiality
-        shell: pwsh
-        run: ./scripts/tests/audit-nuget.test.ps1
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Install required workloads
-        shell: pwsh
-        run: |
-          $workloads = @('workload', 'install', 'android', 'wasm-tools')
-          if ($IsMacOS) { $workloads += 'ios' }
-          dotnet @workloads
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      # Debug adds Uno.WinUI.DevServer to the Gallery, so both configurations are audited, Release first. A failure in one
-      # does not stop the other, so the log tells whether the released packages are affected.
-      - name: Audit all projects including transitive packages
-        shell: pwsh
-        run: |
-          $failed = @()
-          foreach ($configuration in 'Release', 'Debug') {
-            try {
-              ./scripts/audit-nuget.ps1 -Configuration $configuration
-            }
-            catch {
-              Write-Host ('::error::NuGet audit failed for {0}: {1}' -f $configuration, $_.Exception.Message)
-              $failed += $configuration
-            }
-          }
-          if ($failed) { exit 1 }
-      - name: Save the NuGet package cache
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.nuget-cache.outputs.cache-hit != 'true' }}
-        uses: actions/cache/save@v6
-        with:
-          path: *nuget-path
-          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}
+        os: [ubuntu-24.04, windows-2025-vs2026]
+    uses: ./.github/workflows/nuget-audit.yml
+    with:
+      os: ${{ matrix.os }}
 
   dependency-submission:
-    # GitHub only updates the repository graph from its default branch.
-    # No PR checkout or PR-controlled artifact enters this write-enabled job.
+    name: dependency-submission (windows-2025-vs2026)
     if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
-    runs-on: ${{ matrix.os }}
     permissions:
       contents: write
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-2025-vs2026, macos-15]
-        configuration: [Debug, Release]
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-      - uses: actions/setup-dotnet@v6
-        with:
-          global-json-file: global.json
-      - name: Install required workloads
-        shell: pwsh
-        run: |
-          $workloads = @('workload', 'install', 'android', 'wasm-tools')
-          if ($IsMacOS) { $workloads += 'ios' }
-          dotnet @workloads
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Restore every tracked project
-        shell: pwsh
-        env:
-          CONFIGURATION: ${{ matrix.configuration }}
-        run: |
-          $projects = @(git ls-files -- '*.csproj')
-          if ($LASTEXITCODE -ne 0 -or $projects.Count -eq 0) { throw 'No tracked C# projects found.' }
-          foreach ($project in $projects) {
-            $restoreArgs = @('restore', $project, "-p:Configuration=$env:CONFIGURATION", '-p:CheckEolWorkloads=false')
-            dotnet @restoreArgs
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
-      - name: Submit resolved NuGet dependencies
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SNAPSHOT_REF: ${{ github.ref }}
-        run: |
-          ./scripts/submit-dependencies.ps1 `
-            -RepositoryRoot . `
-            -Configuration ${{ matrix.configuration }} `
-            -OutputPath "$env:RUNNER_TEMP/nuget-snapshot.json" `
-            -Correlator nuget-${{ matrix.os }}-${{ matrix.configuration }} `
-            -Ref $env:SNAPSHOT_REF `
-            -Submit
+    uses: ./.github/workflows/dependency-submission.yml
+    with:
+      os: windows-2025-vs2026

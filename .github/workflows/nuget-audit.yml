@@ -1,0 +1,60 @@
+name: NuGet audit
+
+on:
+  workflow_call:
+    inputs:
+      os:
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ${{ inputs.os }}
+    steps:
+      - uses: actions/checkout@v7
+      # This job restores every project for Debug and Release, so it alone saves the cache of its OS, on main only.
+      # It restores only the exact key, so a saved cache holds no packages that the projects no longer use.
+      - name: Restore the NuGet package cache
+        id: nuget-cache
+        uses: actions/cache/restore@v6
+        with:
+          path: &nuget-path ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'NuGet.Config', '**/Directory.Packages.props', '**/Directory.Build.props', '**/Directory.Build.targets', '**/*.csproj') }}
+      - name: Test audit output confidentiality
+        shell: pwsh
+        run: ./scripts/tests/audit-nuget.test.ps1
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install required workloads
+        shell: pwsh
+        run: |
+          $workloads = @('workload', 'install', 'android', 'wasm-tools')
+          if ($IsMacOS) { $workloads += 'ios' }
+          dotnet @workloads
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Debug adds Uno.WinUI.DevServer to the Gallery, so both configurations are audited, Release first. A failure in one
+      # does not stop the other, so the log tells whether the released packages are affected.
+      - name: Audit all projects including transitive packages
+        shell: pwsh
+        run: |
+          $failed = @()
+          foreach ($configuration in 'Release', 'Debug') {
+            try {
+              ./scripts/audit-nuget.ps1 -Configuration $configuration
+            }
+            catch {
+              Write-Host ('::error::NuGet audit failed for {0}: {1}' -f $configuration, $_.Exception.Message)
+              $failed += $configuration
+            }
+          }
+          if ($failed) { exit 1 }
+      - name: Save the NuGet package cache
+        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && steps.nuget-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
+        with:
+          path: *nuget-path
+          key: ${{ steps.nuget-cache.outputs.cache-primary-key }}

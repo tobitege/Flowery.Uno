@@ -1,0 +1,90 @@
+name: macOS CI (optional)
+
+# Keep runner outages and macOS failures separate from CI Build.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+  pull_request:
+    paths-ignore:
+      - '**/*.md'
+      - 'llms-static/**'
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    name: unit-tests (macos-15)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - name: Install required workloads
+        run: dotnet workload install android wasm-tools ios
+      - name: Run unit tests (Skia desktop)
+        run: dotnet run --project Flowery.Uno.UnitTests -f net10.0-desktop
+
+  build-gallery-macos:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Restore the NuGet package cache
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('global.json', 'NuGet.Config', '**/Directory.Packages.props', '**/Directory.Build.props', '**/Directory.Build.targets', '**/*.csproj') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      # Restore evaluates the Gallery's Android, WASM and macOS-only iOS targets.
+      - name: Install required workloads
+        run: dotnet workload install android wasm-tools ios
+
+      - name: Build Gallery macOS Desktop with Skia 4
+        run: dotnet build Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj -c Release -f net10.0-desktop
+
+      - name: Test Gallery rendering and automatic carousel cycles on macOS
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $result = Join-Path $env:RUNNER_TEMP 'flowery-runtime-macos.xml'
+          $runArgs = @('run', '--project', 'Flowery.Uno.Gallery/Flowery.Uno.Gallery.csproj',
+            '-c', 'Release', '-f', 'net10.0-desktop', '--no-build', '--', '--runtime-tests', $result)
+          dotnet @runArgs
+          ./scripts/ci/Assert-GalleryRuntimeTests.ps1 -Result $result -Label 'macOS Desktop' -ExitCode $LASTEXITCODE
+
+      - name: Upload macOS runtime test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: gallery-runtime-macos
+          path: ${{ runner.temp }}/flowery-runtime-macos.xml
+          if-no-files-found: warn
+
+  nuget-audit:
+    name: nuget-audit (macos-15)
+    uses: ./.github/workflows/nuget-audit.yml
+    with:
+      os: macos-15
+
+  dependency-submission:
+    name: dependency-submission (macos-15)
+    if: github.event_name != 'pull_request' && github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    permissions:
+      contents: write
+    uses: ./.github/workflows/dependency-submission.yml
+    with:
+      os: macos-15
